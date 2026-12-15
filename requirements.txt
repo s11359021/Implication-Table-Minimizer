@@ -2,5 +2,6 @@ flask
 flask-cors
 python-dotenv
 pillow
+numpy
 google-genai>=2.3.0
 gunicorn

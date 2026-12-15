@@ -3,553 +3,513 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FSM Implication Table Minimizer (AI Enhanced)</title>
-    <style>
-        :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --bg: #f8fafc;
-            --surface: #ffffff;
-            --text: #0f172a;
-            --border: #e2e8f0;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-            padding: 20px;
-            max-width: 1000px;
-            margin: 0 auto;
-        }
-
-        h1, h2, h3 { color: var(--primary); }
-
-        .card {
-            background: var(--surface);
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            margin-bottom: 20px;
-        }
-
-        .form-group { margin-bottom: 15px; }
-        label { display: block; font-weight: bold; margin-bottom: 5px; }
-        input[type="number"], input[type="text"], select {
-            width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; box-sizing: border-box;
-        }
-        
-        button {
-            background-color: var(--primary); color: white; border: none;
-            padding: 10px 20px; font-size: 16px; border-radius: 4px; cursor: pointer; transition: 0.2s;
-        }
-        button:hover { background-color: var(--primary-hover); }
-
-        /* FSM Input Table Styles */
-        table.input-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        table.input-table th, table.input-table td {
-            border: 1px solid var(--border); padding: 8px; text-align: center;
-        }
-        table.input-table th { background-color: #f1f5f9; }
-        table.input-table input { width: 80%; text-align: center; }
-
-        /* Implication Table Styles (Lower Triangular) */
-        .impl-table-container { margin-top: 20px; overflow-x: auto; margin-bottom: 40px; }
-        table.impl-table { border-collapse: collapse; margin-top: 10px; font-family: monospace; font-size: 14px; }
-        table.impl-table th, table.impl-table td {
-            width: 90px; height: 60px; text-align: center; vertical-align: middle; border: 1px solid #94a3b8;
-        }
-        table.impl-table th { background-color: #e2e8f0; font-weight: bold; }
-        table.impl-table td.empty-cell { border: none; background-color: transparent; }
-        
-        /* 動態顏色系統 */
-        table.impl-table td.valid-cell { color: #475569; }
-        table.impl-table td.dep-cell { color: #475569; font-size: 12px; }
-        
-        table.impl-table td.pass-0 { color: #dc2626; font-weight: bold; background-color: #fee2e2; }
-        table.impl-table td.pass-1 { color: #15803d; font-weight: bold; background-color: #dcfce7; }
-        table.impl-table td.pass-2 { color: #c2410c; font-weight: bold; background-color: #ffedd5; }
-        table.impl-table td.pass-3 { color: #6d28d9; font-weight: bold; background-color: #ede9fe; }
-        table.impl-table td.pass-4 { color: #0f766e; font-weight: bold; background-color: #ccfbf1; }
-        table.impl-table td.pass-5 { color: #92400e; font-weight: bold; background-color: #fef3c7; }
-
-        .reason-text { display: block; font-size: 11px; font-weight: normal; margin-top: 4px; opacity: 0.9; }
-
-        #step2, #step3 { display: none; }
-        .error { color: #dc2626; font-size: 14px; margin-top: 5px; }
-
-        /* AI Scan 區塊專用樣式 */
-        .ai-scan-box {
-            background-color: #f8fafc;
-            padding: 15px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-            border: 2px dashed #94a3b8;
-        }
-    </style>
+    <title>FSM Minimizer</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='12' r='3.5'/%3E%3Ccircle cx='18' cy='12' r='3.5'/%3E%3Ccircle cx='18' cy='12' r='1.3' fill='%232563eb' stroke='none'/%3E%3Cpath d='M9.5 10c1.5-1.8 3.5-1.8 5 0'/%3E%3Cpath d='M14.5 14c-1.5 1.8-3.5 1.8-5 0'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("fsm_minimizer_theme_v1");
+                var theme =
+                    saved === "dark" || saved === "light"
+                        ? saved
+                        : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                        ? "dark"
+                        : "light";
+                document.documentElement.setAttribute("data-theme", theme);
+            } catch (_e) {}
+        })();
+    </script>
+    <script defer src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/state.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/exporters.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/table_editor.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/digit_pad.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/diagram.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/simulator.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/renderer.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
 </head>
 <body>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand-block">
+                <svg class="brand-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="6" cy="12" r="3.2"></circle>
+                    <circle cx="18" cy="12" r="3.2"></circle>
+                    <circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
+                    <path d="M9 10.2C11 8.2 13 8.2 15 10.2"></path>
+                    <path d="M13.4 10.4L15.1 10.3L14.8 8.6"></path>
+                    <path d="M15 13.8C13 15.8 11 15.8 9 13.8"></path>
+                </svg>
+                <h1 class="app-title">FSM Minimizer</h1>
+            </div>
 
-    <h1>FSM Minimizer (Traceable Passes & AI Scan)</h1>
+            <nav class="stepper" aria-label="Workflow steps">
+                <span id="stepperIndicator" class="stepper-indicator" aria-hidden="true"></span>
+                <button type="button" id="stepNav1" class="step-btn active" aria-current="step">
+                    <span class="step-num">1</span>
+                    <span class="step-label">Setup</span>
+                </button>
+                <button type="button" id="stepNav2" class="step-btn">
+                    <span class="step-num">2</span>
+                    <span class="step-label">Table</span>
+                </button>
+                <button type="button" id="stepNav3" class="step-btn" disabled>
+                    <span class="step-num">3</span>
+                    <span class="step-label">Result</span>
+                </button>
+            </nav>
 
-    <div class="card" id="step1">
-        <h2>Step 1: Configuration</h2>
-        <div class="form-group">
-            <label for="machineType">Machine Type:</label>
-            <select id="machineType">
-                <option value="mealy">Mealy Machine</option>
-                <option value="moore">Moore Machine</option>
-            </select>
+            <div class="header-right">
+                <button type="button" id="themeToggleBtn" class="btn-icon-theme" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
+                    <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                    <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2"></path>
+                        <path d="M12 20v2"></path>
+                        <path d="m4.93 4.93 1.41 1.41"></path>
+                        <path d="m17.66 17.66 1.41 1.41"></path>
+                        <path d="M2 12h2"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="m6.34 17.66-1.41 1.41"></path>
+                        <path d="m19.07 4.93-1.41 1.41"></path>
+                    </svg>
+                </button>
+                <div id="healthBadge" class="health-badge" role="status" aria-live="polite">AI</div>
+            </div>
         </div>
-        <div class="form-group">
-            <label for="numStates">Number of States (Rows in Image):</label>
-            <input type="number" id="numStates" min="2" max="20" value="7">
+    </header>
+
+    <main class="main-container">
+        <!-- STEP 1: Setup -->
+        <section id="step1" class="card card-narrow card-with-banner step-panel" aria-labelledby="step1Heading">
+            <div class="hero-banner">
+                <img
+                    class="hero-banner-img"
+                    src="{{ url_for('static', filename='img/hero-banner.jpg') }}"
+                    alt=""
+                    aria-hidden="true"
+                >
+                <div class="hero-banner-scrim" aria-hidden="true"></div>
+                <div class="hero-banner-sheen" aria-hidden="true"></div>
+                <div class="hero-banner-content">
+                    <span class="hero-eyebrow">
+                        <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+                        <span>Mealy &middot; Moore</span>
+                    </span>
+                    <h2 id="step1Heading" class="hero-title">FSM Minimizer</h2>
+                </div>
+            </div>
+
+            <div class="card-body-padded">
+                <div class="section-eyebrow">Setup</div>
+
+                <div class="config-grid config-grid-4">
+                    <div class="form-group">
+                        <label for="machineType">Type</label>
+                        <select id="machineType">
+                            <option value="mealy">Mealy</option>
+                            <option value="moore">Moore</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="numStates">States</label>
+                        <input type="number" id="numStates" min="1" max="30" value="4">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="inputSymbolsStep1">Inputs</label>
+                        <input type="text" id="inputSymbolsStep1" value="0, 1" placeholder="0, 1" autocomplete="off" spellcheck="false">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="initialStateStep1">Initial State</label>
+                        <select id="initialStateStep1"></select>
+                    </div>
+                </div>
+
+                <div class="config-footer">
+                    <label class="switch-label" for="pruneUnreachableStep1">
+                        <input type="checkbox" id="pruneUnreachableStep1" class="switch-input">
+                        <span>Prune unreachable</span>
+                    </label>
+
+                    <button type="button" id="step1NextBtn" class="btn btn-primary btn-arrow">
+                        <span>Continue</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"></path>
+                            <path d="m13 6 6 6-6 6"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="step1Error" class="alert-error hidden" role="alert"></div>
+
+                <div class="presets-section">
+                    <div class="section-eyebrow">Presets</div>
+                    <div class="presets-grid">
+                        <button type="button" class="preset-card" data-preset-id="mealy_textbook">
+                            <span class="preset-title">7-State Mealy</span>
+                            <span class="preset-meta">7 &rarr; 5</span>
+                        </button>
+                        <button type="button" class="preset-card" data-preset-id="moore_sequence">
+                            <span class="preset-title">Sequence Detector</span>
+                            <span class="preset-meta">Moore &middot; 4 &rarr; 3</span>
+                        </button>
+                        <button type="button" class="preset-card" data-preset-id="unreachable_example">
+                            <span class="preset-title">Unreachable States</span>
+                            <span class="preset-meta">Mealy &middot; Prune</span>
+                        </button>
+                        <button type="button" class="preset-card" data-preset-id="minimal_single">
+                            <span class="preset-title">Single State</span>
+                            <span class="preset-meta">Moore &middot; N=1</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 2: Transition Table -->
+        <section id="step2" class="card step-panel hidden" aria-labelledby="step2Heading">
+            <div class="toolbar-header">
+                <div class="title-row">
+                    <h2 id="step2Heading">Transition Table</h2>
+                    <div class="meta-badges">
+                        <span id="step2MachineBadge" class="pill-badge">Mealy</span>
+                        <span id="rowCountBadge" class="pill-badge pill-muted">4 states</span>
+                    </div>
+                </div>
+
+                <div class="toolbar-controls">
+                    <div class="inline-field">
+                        <label for="initialStateStep2">Initial</label>
+                        <select id="initialStateStep2" class="select-sm"></select>
+                    </div>
+                    <div class="inline-field">
+                        <label for="inputSymbolsStep2">Inputs</label>
+                        <input type="text" id="inputSymbolsStep2" class="input-sm input-symbols-sm" value="0, 1" placeholder="0, 1" autocomplete="off" spellcheck="false">
+                    </div>
+                    <label class="switch-label" for="pruneUnreachableStep2">
+                        <input type="checkbox" id="pruneUnreachableStep2" class="switch-input">
+                        <span>Prune</span>
+                    </label>
+                    <div class="history-btns" role="group" aria-label="Edit history">
+                        <button type="button" id="undoBtn" class="btn-icon-tool" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 7v6h6"></path>
+                                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                            </svg>
+                        </button>
+                        <button type="button" id="redoBtn" class="btn-icon-tool" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 7v6h-6"></path>
+                                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <button type="button" id="addRowBtn" class="btn btn-secondary btn-sm">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14"></path>
+                            <path d="M5 12h14"></path>
+                        </svg>
+                        <span>Add State</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Compact Single-Row Image OCR Bar -->
+            <div id="scanDropZone" class="ocr-bar">
+                <div class="ocr-left">
+                    <svg class="ocr-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                        <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                        <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                        <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                        <rect x="7" y="7" width="10" height="10" rx="1.5"></rect>
+                    </svg>
+                    <label for="imageInput" class="ocr-pick-label">Import Image</label>
+                    <input type="file" id="imageInput" accept="image/*" class="sr-only-input">
+                    <img id="scanPreview" class="scan-preview hidden" alt="Table preview">
+                    <div id="scanStatus" class="scan-status" aria-live="polite"></div>
+                </div>
+
+                <div class="ocr-right">
+                    <label for="scanModeSelect" class="sr-only">Scan Mode</label>
+                    <select id="scanModeSelect" class="select-sm">
+                        <option value="auto">Auto</option>
+                        <option value="local">Local</option>
+                        <option value="gemini">Gemini</option>
+                    </select>
+                    <button type="button" id="scanBtn" class="btn btn-secondary btn-sm">Scan</button>
+                </div>
+            </div>
+
+            <!-- Transition Table -->
+            <div class="table-frame">
+                <div class="table-scroll">
+                    <table class="data-table input-table" id="fsmInputTable">
+                        <thead>
+                            <tr id="fsmInputHeadRow">
+                                <th scope="col">State</th>
+                                <th scope="col">Next (X=0)</th>
+                                <th scope="col">Next (X=1)</th>
+                                <th scope="col" id="out0Header">Out (X=0)</th>
+                                <th scope="col" id="out1Header">Out (X=1)</th>
+                                <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="fsmInputBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="inputError" class="alert-error hidden" role="alert"></div>
+
+            <div class="actions-row split-actions">
+                <div class="action-group">
+                    <button type="button" id="backToStep1Btn" class="btn btn-ghost">Back</button>
+                    <button type="button" id="resetBtn" class="btn btn-ghost">Reset</button>
+                </div>
+                <button type="button" id="minimizeBtn" class="btn btn-primary">
+                    <span id="minimizeSpinner" class="spinner hidden" aria-hidden="true"></span>
+                    <span>Minimize</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- STEP 3: Result -->
+        <section id="step3" class="card step-panel hidden" aria-labelledby="step3Heading">
+            <div class="toolbar-header">
+                <h2 id="step3Heading">Result</h2>
+                <div class="export-buttons">
+                    <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>CSV</span>
+                    </button>
+                    <button type="button" id="exportJsonBtn" class="btn btn-secondary btn-sm">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>JSON</span>
+                    </button>
+                    <div class="dropdown-wrap">
+                        <button type="button" id="exportMoreBtn" class="btn btn-secondary btn-sm" aria-haspopup="menu" aria-expanded="false">
+                            <span>Export</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"></path>
+                            </svg>
+                        </button>
+                        <div id="exportMenu" class="dropdown-menu hidden" role="menu">
+                            <button type="button" class="dropdown-item" role="menuitem" data-export-format="verilog">Verilog-2001</button>
+                            <button type="button" class="dropdown-item" role="menuitem" data-export-format="markdown">Markdown</button>
+                            <button type="button" class="dropdown-item" role="menuitem" data-export-format="latex">LaTeX</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metrics -->
+            <div id="kpiStrip" class="kpi-strip"></div>
+
+            <!-- Reachability Notice -->
+            <div id="reachabilityBanner" class="alert-warning hidden" role="status" aria-live="polite"></div>
+
+            <!-- Equivalence Partitions -->
+            <div class="result-section">
+                <h3 class="section-title">Equivalence Classes</h3>
+                <div id="partitionsContainer" class="partitions-grid"></div>
+            </div>
+
+            <!-- State Diagrams -->
+            <div class="result-section">
+                <div class="viewer-header">
+                    <h3 class="section-title">State Diagrams</h3>
+                    <div class="diagram-controls">
+                        <div class="segmented-control" role="group" aria-label="Diagram view mode">
+                            <button type="button" class="seg-btn active" data-diagram-mode="compare" aria-pressed="true">Compare</button>
+                            <button type="button" class="seg-btn" data-diagram-mode="original" aria-pressed="false">Original</button>
+                            <button type="button" class="seg-btn" data-diagram-mode="minimized" aria-pressed="false">Minimized</button>
+                        </div>
+                        <button type="button" id="exportSvgBtn" class="btn btn-secondary btn-sm">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>SVG</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="stateDiagramContainer" class="diagram-grid diagram-grid-compare"></div>
+
+                <!-- Input Sequence Simulator -->
+                <div id="simBar" class="sim-bar">
+                    <div class="sim-controls-row">
+                        <label for="simInput" class="sim-label">Simulate</label>
+                        <input type="text" id="simInput" class="sim-input" placeholder="0101" autocomplete="off" spellcheck="false">
+                        <div class="sim-actions">
+                            <button type="button" id="simStepBtn" class="btn btn-secondary btn-sm">Step</button>
+                            <button type="button" id="simPlayBtn" class="btn btn-primary btn-sm">Play</button>
+                            <button type="button" id="simResetBtn" class="btn btn-ghost btn-sm">Reset</button>
+                        </div>
+                    </div>
+                    <div id="simError" class="alert-error sim-error hidden" role="alert"></div>
+                    <div id="simTraceBox" class="sim-trace-box hidden" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <!-- Minimized FSM Table -->
+            <div class="result-section">
+                <h3 class="section-title">Minimized Table</h3>
+                <div id="minimizedTableWrap" class="table-frame table-scroll"></div>
+            </div>
+
+            <!-- Implication Table Viewer -->
+            <div class="result-section">
+                <div class="viewer-header">
+                    <h3 class="section-title">Implication Table</h3>
+                    <div class="pass-controls">
+                        <div class="pass-stepper">
+                            <button type="button" id="prevPassBtn" class="btn-step-nav" aria-label="Previous pass">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m15 18-6-6 6-6"></path>
+                                </svg>
+                            </button>
+                            <span id="passLabel" class="pass-label">Pass &ndash;</span>
+                            <button type="button" id="nextPassBtn" class="btn-step-nav" aria-label="Next pass">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m9 18 6-6-6-6"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <input type="range" id="passSlider" min="0" max="0" value="0" aria-label="Implication pass selector">
+                        <label class="switch-label" for="viewAllPassesToggle">
+                            <input type="checkbox" id="viewAllPassesToggle" class="switch-input">
+                            <span>All</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="legend-bar" aria-label="Implication cell legend">
+                    <span class="legend-item"><span class="legend-dot dot-diff" aria-hidden="true"></span>Outputs differ</span>
+                    <span class="legend-item"><span class="legend-dot dot-implied" aria-hidden="true"></span>Implied</span>
+                    <span class="legend-item"><span class="legend-dot dot-eq" aria-hidden="true"></span>Equivalent</span>
+                </div>
+
+                <div id="implicationViewer"></div>
+            </div>
+
+            <div class="actions-row split-actions">
+                <button type="button" id="backToStep2Btn" class="btn btn-ghost">Edit Table</button>
+                <button type="button" id="startOverBtn" class="btn btn-secondary">New Machine</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Digit Input Modal -->
+    <div id="digitModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="digitModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <h2 id="digitModalTitle" class="modal-title">Digit Input</h2>
+                    <p id="digitTargetLabel" class="modal-subtitle">Cell</p>
+                </div>
+                <button type="button" id="digitModalClose" class="btn-icon-close" aria-label="Close digit input">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-tabs" role="tablist">
+                <button type="button" id="digitTabDraw" class="tab-btn active" role="tab" aria-selected="true">
+                    Draw
+                </button>
+                <button type="button" id="digitTabUpload" class="tab-btn" role="tab" aria-selected="false">
+                    Upload
+                </button>
+            </div>
+
+            <div id="digitDrawPanel" class="tab-panel">
+                <div class="canvas-stage">
+                    <canvas id="digitCanvas" width="220" height="220" aria-label="Draw a digit"></canvas>
+                    <button type="button" id="digitClearBtn" class="canvas-clear-btn">Clear</button>
+                </div>
+            </div>
+
+            <div id="digitUploadPanel" class="tab-panel hidden">
+                <div class="upload-cell-box">
+                    <label for="digitFileInput" class="btn btn-secondary btn-sm">Select Image</label>
+                    <input type="file" id="digitFileInput" accept="image/*" class="sr-only-input">
+                    <img id="digitUploadPreview" class="digit-upload-preview hidden" alt="Digit preview">
+                </div>
+            </div>
+
+            <div class="digit-constraints">
+                <label class="switch-label" for="digitBinaryOnly">
+                    <input type="checkbox" id="digitBinaryOnly" class="switch-input">
+                    <span>Binary (0/1)</span>
+                </label>
+                <label class="switch-label" for="digitAllowMulti">
+                    <input type="checkbox" id="digitAllowMulti" class="switch-input" checked>
+                    <span>Multi-digit</span>
+                </label>
+            </div>
+
+            <div id="digitErrorMsg" class="alert-error hidden" role="alert"></div>
+
+            <div id="digitResultBox" class="digit-result-box hidden" aria-live="polite">
+                <div class="digit-result-main">
+                    <strong id="digitResultValue" class="digit-result-value">-</strong>
+                    <span id="digitConfidenceValue" class="digit-conf-text">0%</span>
+                </div>
+                <div class="confidence-track">
+                    <div id="digitConfidenceBar" class="confidence-fill"></div>
+                </div>
+                <p id="digitResultWarnings" class="field-hint"></p>
+            </div>
+
+            <div id="digitCandidates" class="candidates-row hidden" role="group" aria-label="Top digit candidates"></div>
+
+            <div class="modal-footer">
+                <button type="button" id="digitRecognizeBtn" class="btn btn-ghost btn-sm">Recognize</button>
+                <button type="button" id="digitInsertBtn" class="btn btn-secondary btn-sm hidden" disabled>Insert</button>
+                <button type="button" id="digitRecognizeInsertBtn" class="btn btn-primary btn-sm">Recognize &amp; Insert</button>
+            </div>
         </div>
-        <button onclick="setupFSMTable()">Next</button>
     </div>
-
-    <div class="card" id="step2">
-        <h2>Step 2: State Transitions & Outputs</h2>
-        
-        <div class="ai-scan-box">
-            <h3 style="margin-top: 0; color: #334155;">🤖 Auto-fill from Image (AI Scan)</h3>
-            <input type="file" id="imageInput" accept="image/*" style="margin-bottom: 10px;">
-            <br>
-            <button onclick="scanImage()" style="background-color: #0f766e;" id="scanBtn">Scan Table</button>
-            <span id="scanStatus" style="margin-left: 10px; font-weight: bold; color: #0f766e;"></span>
+    <!-- Code / Table Export Preview Modal -->
+    <div id="exportModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+        <div class="modal-card modal-card-wide">
+            <div class="modal-header">
+                <h2 id="exportModalTitle" class="modal-title">Export</h2>
+                <button type="button" id="exportModalClose" class="btn-icon-close" aria-label="Close export preview">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <pre class="export-code-pre"><code id="exportPreviewCode"></code></pre>
+            <div class="modal-footer">
+                <button type="button" id="exportCopyBtn" class="btn btn-secondary btn-sm">Copy</button>
+                <button type="button" id="exportDownloadBtn" class="btn btn-primary btn-sm">Download</button>
+            </div>
         </div>
-
-        <table class="input-table" id="fsmInputTable">
-            <thead>
-                <tr>
-                    <th>Present State</th>
-                    <th>Next State (X=0)</th>
-                    <th>Next State (X=1)</th>
-                    <th id="out0Header">Output (X=0)</th> <th id="out1Header">Output (X=1)</th>
-                </tr>
-            </thead>
-            <tbody id="fsmInputBody">
-            </tbody>
-        </table>
-        <div id="inputError" class="error"></div>
-        <br>
-        <button onclick="runMinimization()">Run Minimization</button>
-        <button onclick="resetApp()" style="background-color: #64748b;">Reset</button>
     </div>
-
-    <div class="card" id="step3">
-        <h2>Step 3: Minimization Process</h2>
-        <div id="resultsContainer"></div>
-        <button onclick="resetApp()" style="margin-top: 20px;">Start Over</button>
-    </div>
-
-    <script>
-        let isMealy = true;
-        let N = 0;
-
-        function setupFSMTable() {
-            // 1. 驗證輸入了多少個 state
-            N = parseInt(document.getElementById('numStates').value);
-            if (isNaN(N) || N < 2) {
-                alert("Please enter a valid number of states (>= 2).");
-                return;
-            }
-
-            // 2. 根據 machine type 決定參數
-            const typeSelect = document.getElementById('machineType').value;
-            isMealy = (typeSelect === 'mealy');
-
-            // 3. get header elements
-            const out0Header = document.getElementById('out0Header'); 
-            const out1Header = document.getElementById('out1Header');
-
-            // 4. 動態調整 UI header：
-            // Mealy machine 有兩個 Output, Moore machine 則只有一個
-            if (isMealy) {
-                out0Header.innerText = "Output (X=0)";
-                out1Header.style.display = 'table-cell';
-                out1Header.innerText = "Output (X=1)";
-            } else {
-                out0Header.innerText = "Output"; 
-                out1Header.style.display = 'none'; // Moore machine 隱藏第二個欄位
-            }
-
-            // 5. 生成表格內容
-            const tbody = document.getElementById('fsmInputBody');
-            tbody.innerHTML = '';
-
-            for (let i = 0; i < N; i++) {
-                // 生成狀態名稱 (a,b,...)
-                const defaultName = String.fromCharCode(97 + i); 
-                const tr = document.createElement('tr');
-                // 根據 isMealy 的狀態，決定 Output (X=1) 欄位是否顯示
-                tr.innerHTML = `
-                    <td><input type="text" class="state-name" value="${defaultName}" required></td>
-                    <td><input type="text" class="next0" required></td>
-                    <td><input type="text" class="next1" required></td>
-                    <td><input type="text" class="out0" required></td>
-                    <td style="display: ${isMealy ? 'table-cell' : 'none'};"><input type="text" class="out1"></td>
-                `;
-                tbody.appendChild(tr);
-            }
-            // 6. 畫面切換：隱藏配置步驟，顯示輸入表格步驟
-            document.getElementById('step1').style.display = 'none';
-            document.getElementById('step2').style.display = 'block';
-        }
-
-        // 重設全部
-        function resetApp() {
-            document.getElementById('step1').style.display = 'block';
-            document.getElementById('step2').style.display = 'none';
-            document.getElementById('step3').style.display = 'none';
-            document.getElementById('inputError').innerText = '';
-            document.getElementById('scanStatus').innerText = '';
-            document.getElementById('imageInput').value = '';
-        }
-
-        async function scanImage() {
-            // 1. Get Document Object Model elements
-            const fileInput = document.getElementById('imageInput');
-            const statusText = document.getElementById('scanStatus');
-            const scanBtn = document.getElementById('scanBtn');
-
-            // 2. 防呆機制，避免使用者沒選檔案就按 scan 按鈕
-            if (fileInput.files.length === 0) {
-                alert("Please upload an image first.");
-                return;
-            }
-
-            try {
-                // 3. UI 狀態管理：為了避免使用者重複送出檔案，鎖住按鈕
-                statusText.innerText = "Uploading to server and analyzing... please wait.";
-                statusText.style.color = "#ca8a04";
-                scanBtn.disabled = true;
-                
-                // 4. 準備 Payload：使用 FormData 封裝檔案
-                const formData = new FormData();
-                formData.append('image', fileInput.files[0]);
-
-                // 5. 發送 POST 請求給後端 API
-                const response = await fetch('/scan', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                // 6. 檢查 API 回應：如果後端回傳 4xx 或 5xx 錯誤，就拋出異常進入 catch 區塊
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || `Server error: ${response.status}`);
-                }
-
-                // 7. 成功處理：解析 JSON 並執行自動填表邏輯
-                const aiResponseJSON = await response.json();
-                autoGenerateAndFill(aiResponseJSON);
-                // 更新狀態提示詞為成功
-                statusText.innerText = "Scan Complete! Please verify the data.";
-                statusText.style.color = "#16a34a";
-
-            } catch (error) {
-                // 8. 異常處理：捕獲網路錯誤或 API 錯誤，並顯示在 UI 上
-                statusText.innerText = `Scan failed: ${error.message}`;
-                statusText.style.color = "#dc2626";
-                console.error("Backend API Error:", error);
-            } finally {
-                // 9. 最後清理：無論成功或失敗，都要解鎖按鈕，讓使用者可以再次嘗試
-                scanBtn.disabled = false;
-            }
-        }
-
-        function autoGenerateAndFill(aiData) {
-            const transitions = aiData.transitions;
-            const detectedType = aiData.detected_type; // 'mealy' 或 'moore'
-
-            // 1. 更新全域設定
-            isMealy = (detectedType === 'mealy');
-            N = transitions.length;
-
-            // 2. 動態修改表頭 (Header)
-            const out0Header = document.getElementById('out0Header');
-            const out1Header = document.getElementById('out1Header');
-
-            if (isMealy) {
-                out0Header.innerText = "Output (X=0)";
-                out1Header.style.display = 'table-cell';
-                out1Header.innerText = "Output (X=1)";
-            } else {
-                out0Header.innerText = "Output"; // Moore 統一顯示 Output
-                out1Header.style.display = 'none'; // 隱藏 Output (X=1)
-            }
-
-            // 3. 清空並重建表格內容
-            const tbody = document.getElementById('fsmInputBody');
-            tbody.innerHTML = '';
-
-            transitions.forEach((rowData) => {
-                const tr = document.createElement('tr');
-                
-                // 根據是否為 Mealy 決定是否渲染第二個 Output 欄位
-                let outputCell = isMealy 
-                    ? `<td style="display: table-cell;"><input type="text" class="out1" value="${rowData.out1 || rowData.out0 || ''}"></td>`
-                    : `<td style="display: none;"><input type="text" class="out1" value="${rowData.out0 || ''}"></td>`;
-
-                tr.innerHTML = `
-                    <td><input type="text" class="state-name" value="${rowData.state || ''}" required></td>
-                    <td><input type="text" class="next0" value="${rowData.next0 || ''}" required></td>
-                    <td><input type="text" class="next1" value="${rowData.next1 || ''}" required></td>
-                    <td><input type="text" class="out0" value="${rowData.out0 || ''}" required></td>
-                    ${outputCell}
-                `;
-                tbody.appendChild(tr);
-            });
-
-            alert(`[AI Auto-Detect] Identified as a ${detectedType.toUpperCase()} machine!`);
-        }
-
-        function runMinimization() {
-            // 1. UI 初始化與輸入防呆
-            const errorDiv = document.getElementById('inputError');
-            errorDiv.innerText = '';
-
-            const rows = document.querySelectorAll('#fsmInputBody tr');
-            const stateNames = [];
-            const fsmData = [];
-
-            // 檢查狀態名稱是否合法（非空、不可重複）
-            rows.forEach(row => {
-                const name = row.querySelector('.state-name').value.trim();
-                if(!name) { errorDiv.innerText = "[Error] State name cannot be empty."; return; }
-                if(stateNames.includes(name)) { errorDiv.innerText = `[Error] Duplicate state name: ${name}`; return; }
-                stateNames.push(name);
-            });
-            if(errorDiv.innerText !== '') return;
-
-            // 2. 建立資料結構：將字串轉為數字索引，用於陣列運算
-            for (let i = 0; i < N; i++) {
-                const row = rows[i];
-                const next0 = row.querySelector('.next0').value.trim();
-                const next1 = row.querySelector('.next1').value.trim();
-                const out0 = row.querySelector('.out0').value.trim();
-                const out1 = isMealy ? row.querySelector('.out1').value.trim() : out0;
-
-                // 檢查 Next State 是否存在於定義列表中
-                if(!stateNames.includes(next0) || !stateNames.includes(next1)) {
-                    errorDiv.innerText = `[Error] Next state at row '${stateNames[i]}' is not defined in the state list.`;
-                    return;
-                }
-                
-                fsmData.push({
-                    next0: stateNames.indexOf(next0),
-                    next1: stateNames.indexOf(next1),
-                    out0: out0,
-                    out1: out1
-                });
-            }
-
-            // 3. Initialize Implication Table
-            // 建立 NxN 的 2D array，每個元素包含化簡所需的狀態資料
-            let table = Array.from({length: N}, () => Array(N).fill(null).map(() => ({
-                isInvalid: false,   // 是否已被標記為不可化簡 (X)
-                crossPass: -1,      // 在第幾 pass 被標記的
-                dependencies: [],   // 若此項需依賴其他狀態對，則儲存在這
-                failedReason: null  // 用以紀錄失敗的因素
-            })));
-
-            const history = [];     // 儲存每一輪的表格狀態，方便前端渲染
-
-            // 4. Pass 0: 根據 Output 不同直接將格子打 X
-            // 若輸出不同，則不可化簡 (X)；若輸出相同，則記錄其依賴的下一狀態對
-            for (let i = 1; i < N; i++) {
-                for (let j = 0; j < i; j++) {
-                    const s_i = fsmData[i];
-                    const s_j = fsmData[j];
-
-                    if (s_i.out0 !== s_j.out0 || s_i.out1 !== s_j.out1) {
-                        table[i][j].isInvalid = true;
-                        table[i][j].crossPass = 0;
-                    } else {
-                        // 若輸出相同，則將下一狀態對加入依賴清單
-                        if (s_i.next0 !== s_j.next0) {
-                            table[i][j].dependencies.push([Math.max(s_i.next0, s_j.next0), Math.min(s_i.next0, s_j.next0)]);
-                        }
-                        if (s_i.next1 !== s_j.next1) {
-                            const dep1 = [Math.max(s_i.next1, s_j.next1), Math.min(s_i.next1, s_j.next1)];
-                            // 避免重複加入相同的依賴
-                            if (table[i][j].dependencies.length === 0 || 
-                                table[i][j].dependencies[0][0] !== dep1[0] || 
-                                table[i][j].dependencies[0][1] !== dep1[1]) {
-                                    table[i][j].dependencies.push(dep1);
-                            }
-                        }
-                    }
-                }
-            }
-            history.push(JSON.parse(JSON.stringify(table))); // 表格存入 Pass 0 歷史
-
-            // 5. Pass 1,2,...: 重複尋找所有不可化簡狀態
-            // 只要有任何狀態對的「依賴對象」變成 X，該狀態對本身也要變成 X
-            let changed = true;
-            let passCount = 1;
-
-            while (changed) {
-                changed = false;
-                for (let i = 1; i < N; i++) {
-                    for (let j = 0; j < i; j++) {
-                        if (!table[i][j].isInvalid) {
-                            // 檢查所有依賴的狀態對，若有一個已標記為 X，則此狀態對亦變為 X
-                            for (let dep of table[i][j].dependencies) {
-                                if (table[dep[0]][dep[1]].isInvalid) {
-                                    table[i][j].isInvalid = true;
-                                    table[i][j].crossPass = passCount;
-                                    table[i][j].failedReason = dep;
-                                    changed = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                // 若本輪有變動，將表格存入歷史紀錄並繼續下一輪
-                if (changed) {
-                    history.push(JSON.parse(JSON.stringify(table)));
-                    passCount++;
-                }
-            }
-            // 6. UI 切換
-            document.getElementById('step2').style.display = 'none';
-            document.getElementById('step3').style.display = 'block';
-            renderSteps(history, stateNames, fsmData);
-        }
-
-        function renderSteps(history, stateNames, fsmData) {
-            const container = document.getElementById('resultsContainer');
-            container.innerHTML = ''; // 清除舊結果
-            const N = stateNames.length;
-
-            // 1. 渲染化簡過程
-            history.forEach((tableState, passIndex) => {
-                const stepTitle = document.createElement('h3');
-                stepTitle.innerHTML = (passIndex === 0) ? "Step 1: Initial Setup" : `Step ${passIndex + 1}: Sweep Pass ${passIndex}`;
-                container.appendChild(stepTitle);
-
-                const tableHTML = document.createElement('table');
-                tableHTML.className = 'impl-table';
-                
-                // Generate each row
-                for (let i = 1; i < N; i++) {
-                    const tr = document.createElement('tr');
-                    const thRow = document.createElement('th');
-                    thRow.innerText = stateNames[i]; // left header
-                    tr.appendChild(thRow);
-
-                    // 產生 implication table 中的比較格
-                    for (let j = 0; j < i; j++) {
-                        const td = document.createElement('td');
-                        const cell = tableState[i][j];
-
-                        // 根據狀態進行 UI 渲染
-                        if (cell.isInvalid) {
-                            // 已標記不可化簡
-                            const colorClass = `pass-${Math.min(cell.crossPass, 5)}`;
-                            td.className = `invalid-cell ${colorClass}`;
-                            if (cell.crossPass === 0) {
-                                td.innerText = "X";
-                            } else {
-                                // 顯示失敗因素
-                                const idx1 = Math.min(cell.failedReason[0], cell.failedReason[1]);
-                                const idx2 = Math.max(cell.failedReason[0], cell.failedReason[1]);
-                                td.innerHTML = `X<span class="reason-text">by (${stateNames[idx1]},${stateNames[idx2]})</span>`;
-                            }
-                        } else {
-                            // 尚未標記或已經等價
-                            if (cell.dependencies.length === 0) {
-                                td.className = 'valid-cell';
-                                td.innerText = "OK";
-                            } else {
-                                // 顯示需要觀察的依賴狀態對
-                                td.className = 'dep-cell';
-                                let depStr = "";
-                                cell.dependencies.forEach(dep => {
-                                    const idx1 = Math.min(dep[0], dep[1]);
-                                    const idx2 = Math.max(dep[0], dep[1]);
-                                    depStr += `(${stateNames[idx1]},${stateNames[idx2]})<br>`;
-                                });
-                                td.innerHTML = depStr;
-                            }
-                        }
-                        tr.appendChild(td);
-                    }
-                    
-                    // 補齊右側空白格，維持下三角矩陣形狀
-                    for(let j = i; j < N - 1; j++) {
-                        const tdEmpty = document.createElement('td');
-                        tdEmpty.className = 'empty-cell';
-                        tr.appendChild(tdEmpty);
-                    }
-                    tableHTML.appendChild(tr);
-                }
-
-                // 產生下方 header
-                const trBottom = document.createElement('tr');
-                const tdEmptyCorner = document.createElement('td'); // 左下角空白格
-                tdEmptyCorner.className = 'empty-cell';
-                trBottom.appendChild(tdEmptyCorner);
-
-                for (let j = 0; j < N - 1; j++) {
-                    const thCol = document.createElement('th');
-                    thCol.innerText = stateNames[j];
-                    trBottom.appendChild(thCol);
-                }
-                tableHTML.appendChild(trBottom);
-
-                const wrapper = document.createElement('div');
-                wrapper.className = 'impl-table-container';
-                wrapper.appendChild(tableHTML);
-                container.appendChild(wrapper);
-            });
-
-            // 2. 最終化簡 FSM 表格渲染
-            // 利用併查集概念找出等價狀態組
-            const finalTable = history[history.length - 1];
-            const parent = {}; stateNames.forEach(n => parent[n] = n);
-            // 將等價狀態連結起來
-            for(let i=1; i<N; i++) for(let j=0; j<i; j++) if(!finalTable[i][j].isInvalid) parent[stateNames[i]] = stateNames[j];
-            // 遞迴尋找該狀態所屬分組的代表狀態
-            const getRep = (s) => (parent[s] === s ? s : getRep(parent[s]));
-            // 將所有狀態依據代表狀態分組
-            const minMap = {};
-            stateNames.forEach((n, idx) => {
-                const rep = getRep(n);
-                if(!minMap[rep]) minMap[rep] = fsmData[idx];
-            });
-            // 渲染最終表格
-            const minContainer = document.createElement('div');
-            minContainer.innerHTML = `<h3>Final Minimized FSM</h3>`;
-            const minTableHTML = document.createElement('table');
-            minTableHTML.className = 'input-table';
-            minTableHTML.innerHTML = `<thead><tr><th>State</th><th>Next(0)</th><th>Next(1)</th><th>Out(0)</th>${isMealy ? '<th>Out(1)</th>' : ''}</tr></thead><tbody id="minBody"></tbody>`;
-            const minBody = minTableHTML.querySelector('#minBody');
-            
-            // 輸出表格列：使用 getRep 確保顯示的是分組代表名稱
-            Object.keys(minMap).sort().forEach(rep => {
-                const row = minMap[rep];
-                
-                // 把原本的指標轉換成該分組的「代表名稱」
-                const next0Rep = getRep(stateNames[row.next0]);
-                const next1Rep = getRep(stateNames[row.next1]);
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `<td>${rep}</td>
-                                <td>${next0Rep}</td>
-                                <td>${next1Rep}</td>
-                                <td>${row.out0}</td>
-                                ${isMealy ? `<td>${row.out1}</td>` : ''}`;
-                minBody.appendChild(tr);
-            });
-            
-            container.appendChild(minContainer);
-            container.appendChild(minTableHTML);
-        }
-    </script>
 </body>
 </html>

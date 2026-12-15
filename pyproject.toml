@@ -1,0 +1,22 @@
+[project]
+name = "fsm-minimizer"
+version = "0.1.0"
+description = "Implication Table FSM Minimizer with local and Gemini AI digit/table recognition"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
