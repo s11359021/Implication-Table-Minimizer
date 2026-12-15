@@ -1,4 +1,4 @@
-# https://implication-table-minimizer.onrender.com/
+### [https://implication-table-minimizer.onrender.com/](https://implication-table-minimizer.onrender.com/)
 # FSM Implication Table Minimizer
 
 ![FSM Implication Table Minimizer Banner](static/img/hero-banner.jpg)
